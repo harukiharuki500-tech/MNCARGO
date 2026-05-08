@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MN CARGO - Бараа Бүртгэл & Үнэ</title>
+    <style>
+        :root { --main-red: #ff4d4d; --bg-yellow: #fdf5e6; --dark: #333; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--bg-yellow); margin: 0; padding: 10px; display: flex; justify-content: center; }
+        .app-container { width: 100%; max-width: 450px; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; padding-bottom: 30px; }
+        
+        /* Header */
+        .header { text-align: center; padding: 25px 15px; border-bottom: 1px solid #eee; }
+        .logo { color: var(--main-red); font-size: 28px; font-weight: 900; text-transform: uppercase; margin-bottom: 15px; }
+        .btn-admin-nav { background: #444; color: white; border: none; padding: 12px 25px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+
+        /* Search Card */
+        .search-card { margin: 20px; padding: 20px; border: 2px solid #ffeeba; border-radius: 20px; background: #fff; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+        .tab { flex: 1; padding: 10px; text-align: center; background: #eee; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .tab.active { background: var(--main-red); color: white; }
+        
+        input, textarea { width: 100%; padding: 14px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 12px; font-size: 15px; box-sizing: border-box; }
+        .btn-main { background: var(--main-red); color: white; border: none; padding: 15px; border-radius: 12px; width: 100%; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        /* Search Results Style */
+        #search-result { margin: 0 20px; padding: 15px; border-radius: 15px; display: none; }
+        .res-item { background: #e8f5e9; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 5px solid #2ecc71; }
+        .price-tag { color: var(--main-red); font-size: 18px; font-weight: 900; }
+
+        /* Info Sections */
+        .info-box { margin: 15px 20px; padding: 15px; border-radius: 15px; background: #fafafa; border-left: 4px solid var(--main-red); }
+        .info-box h4 { margin: 0 0 5px 0; font-size: 13px; color: #777; text-transform: uppercase; }
+
+        /* Admin Panel */
+        #admin-panel { display: none; padding: 20px; background: #f4f4f4; border-top: 3px solid var(--main-red); }
+        .cargo-list-item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #ddd; position: relative; font-size: 13px; }
+        .del-btn { position: absolute; right: 10px; top: 10px; color: red; font-weight: bold; cursor: pointer; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; width: 85%; max-width: 350px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="logo">MN CARGO</div>
+        <button class="btn-admin-nav" id="loginBtn" onclick="showModal('loginModal')">Админ нэвтрэх</button>
+        <button class="btn-admin-nav" id="logoutBtn" onclick="logout()" style="display:none;">Гарах</button>
+    </div>
+
+    <div class="search-card">
+        <h3 style="margin-top:0;">Ачаа шалгах</h3>
+        <div class="tabs">
+            <div id="tab-phone" class="tab active" onclick="switchTab('phone')">Утасны дугаар</div>
+            <div id="tab-track" class="tab" onclick="switchTab('track')">Трак код</div>
+        </div>
+        <input type="text" id="search-input" placeholder="Дугаараа оруулна уу...">
+        <button class="btn-main" onclick="searchCargo()">🔍 ШАЛГАХ</button>
+    </div>
+
+    <div id="search-result"></div>
+
+    <div id="view-section">
+        <div class="info-box">
+            <h4>📍 Төв салбар</h4>
+            <div id="disp-branch">Мэдээлэл оруулаагүй байна...</div>
+        </div>
+        <div class="info-box">
+            <h4>⏰ Цагийн хуваарь</h4>
+            <div id="disp-time">Мэдээлэл оруулаагүй байна...</div>
+        </div>
+        <div class="info-box">
+            <h4>⚠️ Анхаарах</h4>
+            <div id="disp-notice">Мэдээлэл оруулаагүй байна...</div>
+        </div>
+    </div>
+
+    <div id="admin-panel">
+        <h3 style="color:var(--main-red)">🛠️ Мэдээлэл засах</h3>
+        <input type="text" id="inp-branch" placeholder="Салбарын хаяг">
+        <input type="text" id="inp-time" placeholder="Цагийн хуваарь">
+        <textarea id="inp-notice" placeholder="Анхаарах зүйлс"></textarea>
+        <button class="btn-main" style="background:#27ae60; margin-bottom:20px;" onclick="saveInfo()">Мэдээлэл хадгалах</button>
+
+        <h3 style="color:#2980b9">📦 Бараа бүртгэх (Үнэтэй)</h3>
+        <input type="text" id="reg-track" placeholder="Трак код">
+        <input type="text" id="reg-phone" placeholder="Утасны дугаар">
+        <input type="text" id="reg-desc" placeholder="Барааны нэр">
+        <input type="text" id="reg-price" placeholder="Төлөх үнэ (Жишээ нь: 15,500₮)">
+        <button class="btn-main" style="background:#2980b9" onclick="addCargo()">Бүртгэх</button>
+
+        <h3 style="margin-top:20px;">📋 Бүртгэлийн жагсаалт</h3>
+        <div id="admin-list"></div>
+        
+        <button class="btn-admin-nav" style="width:100%; margin-top:15px; background:#e67e22;" onclick="showModal('settingsModal')">Нууц үг солих</button>
+    </div>
+</div>
+
+<div id="loginModal" class="modal"><div class="modal-content">
+    <h3>Нэвтрэх</h3>
+    <input type="text" id="user-login" placeholder="Админ нэр">
+    <input type="password" id="pass-login" placeholder="Нууц үг">
+    <button class="btn-main" onclick="login()">Нэвтрэх</button>
+    <p onclick="closeModal('loginModal')" style="text-align:center; cursor:pointer; color:#999;">Хаах</p>
+</div></div>
+
+<div id="settingsModal" class="modal"><div class="modal-content">
+    <h3>Админ тохиргоо</h3>
+    <input type="text" id="new-user" placeholder="Шинэ нэр">
+    <input type="password" id="new-pass" placeholder="Шинэ нууц үг">
+    <button class="btn-main" onclick="updateAccount()">Шинэчлэх</button>
+    <p onclick="closeModal('settingsModal')" style="text-align:center; cursor:pointer; color:#999;">Хаах</p>
+</div></div>
+
+<script>
+    let searchType = 'phone';
+    let admin = JSON.parse(localStorage.getItem('mn_admin')) || { user: "admin", pass: "1234" };
+    let cargoDb = JSON.parse(localStorage.getItem('mn_cargo_db')) || [];
+    let info = JSON.parse(localStorage.getItem('mn_cargo_info')) || {
+        branch: "Тэнгис кино театрын зүүн хойд талд 15-р байр.",
+        time: "11:00-18:00 (Ням амрана)",
+        notice: "Эмзэг бараа хариуцахгүй."
+    };
+
+    function init() {
+        document.getElementById('disp-branch').innerText = info.branch;
+        document.getElementById('disp-time').innerText = info.time;
+        document.getElementById('disp-notice').innerText = info.notice;
+    }
+
+    function switchTab(t) {
+        searchType = t;
+        document.getElementById('tab-phone').classList.toggle('active', t === 'phone');
+        document.getElementById('tab-track').classList.toggle('active', t === 'track');
+        document.getElementById('search-input').placeholder = t === 'phone' ? "Утасны дугаараа оруулна уу..." : "Трак кодоо оруулна уу...";
+    }
+
+    function searchCargo() {
+        const val = document.getElementById('search-input').value.trim();
+        const resDiv = document.getElementById('search-result');
+        if(!val) return;
+
+        const found = cargoDb.filter(i => searchType === 'phone' ? i.phone === val : i.track === val);
+        resDiv.style.display = 'block';
+        
+        if(found.length > 0) {
+            resDiv.innerHTML = found.map(i => `
+                <div class="res-item">
+                    <b>📦 ${i.desc}</b><br>
+                    <small>Трак: ${i.track}</small><br>
+                    <div style="margin-top:8px;">Төлөх үнэ: <span class="price-tag">${i.price}</span></div>
+                    <div style="color:#2ecc71; font-size:12px; margin-top:5px;">● Ирсэн</div>
+                </div>
+            `).join('');
+        } else {
+            resDiv.innerHTML = `<div class="res-item" style="background:#feeef0; border-left-color:#e74c3c; color:#c0392b;">❌ Мэдээлэл олдсонгүй.</div>`;
+        }
+    }
+
+    function login() {
+        if(document.getElementById('user-login').value === admin.user && document.getElementById('pass-login').value === admin.pass) {
+            document.getElementById('admin-panel').style.display = 'block';
+            document.getElementById('view-section').style.display = 'none';
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            
+            document.getElementById('inp-branch').value = info.branch;
+            document.getElementById('inp-time').value = info.time;
+            document.getElementById('inp-notice').value = info.notice;
+            renderAdminList();
+            closeModal('loginModal');
+        } else { alert("Нууц үг буруу!"); }
+    }
+
+    function saveInfo() {
+        info = {
+            branch: document.getElementById('inp-branch').value,
+            time: document.getElementById('inp-time').value,
+            notice: document.getElementById('inp-notice').value
+        };
+        localStorage.setItem('mn_cargo_info', JSON.stringify(info));
+        alert("Хадгалагдлаа!");
+        init();
+    }
+
+    function addCargo() {
+        const track = document.getElementById('reg-track').value;
+        const phone = document.getElementById('reg-phone').value;
+        const desc = document.getElementById('reg-desc').value;
+        const price = document.getElementById('reg-price').value || "Төлбөргүй";
+        
+        if(!track || !phone) return;
+        cargoDb.push({ track, phone, desc, price });
+        localStorage.setItem('mn_cargo_db', JSON.stringify(cargoDb));
+        renderAdminList();
+        alert("Бараа бүртгэгдлээ!");
+    }
+
+    function renderAdminList() {
+        document.getElementById('admin-list').innerHTML = cargoDb.map((i, idx) => `
+            <div class="cargo-list-item">
+                <span class="del-btn" onclick="deleteCargo(${idx})">Устгах</span>
+                <b>${i.track}</b> - ${i.phone}<br>
+                ${i.desc} | <span style="color:red; font-weight:bold">${i.price}</span>
+            </div>
+        `).join('');
+    }
+
+    function deleteCargo(idx) {
+        if(confirm("Устгах уу?")) {
+            cargoDb.splice(idx, 1);
+            localStorage.setItem('mn_cargo_db', JSON.stringify(cargoDb));
+            renderAdminList();
+        }
+    }
+
+    function updateAccount() {
+        const u = document.getElementById('new-user').value;
+        const p = document.getElementById('new-pass').value;
+        if(u && p) {
+            admin = { user: u, pass: p };
+            localStorage.setItem('mn_admin', JSON.stringify(admin));
+            alert("Амжилттай!");
+            logout();
+        }
+    }
+
+    function logout() { location.reload(); }
+    function showModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    init();
+</script>
+</body>
+</html>
